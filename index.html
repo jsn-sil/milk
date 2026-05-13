@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShakePedido | Sistema para trailer de milkshake</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <span class="brand-mark" id="brandMark">SP</span>
+        <div>
+          <strong>ShakePedido</strong>
+          <span>Sistema digital para trailer de milkshake</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Modulos do sistema">
+        <div class="nav-section client-nav-section" aria-label="Area do cliente">
+          <span class="nav-section-label">Cliente</span>
+          <button class="nav-button active" type="button" data-view="client">Cardapio</button>
+        </div>
+        <div class="nav-section admin-nav-section" aria-label="Area administrativa">
+          <span class="nav-section-label">Administrativo</span>
+          <button class="nav-button" type="button" data-view="kitchen">Cozinha</button>
+          <button class="nav-button" type="button" data-view="admin">Admin</button>
+          <button class="nav-button" type="button" data-view="reports">Relatorios</button>
+          <button class="nav-button" type="button" data-view="config">Configuracao</button>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="view active client-view" id="view-client" aria-labelledby="clientTitle">
+        <div class="client-hero">
+          <div class="client-hero-copy">
+            <p class="kicker">Pedido por QR Code</p>
+            <h1 id="clientTitle">Seu milkshake do seu jeito.</h1>
+            <p class="client-hero-text">
+              Escolha o sabor, personalize os adicionais e acompanhe a senha do pedido em tempo real.
+            </p>
+            <div class="client-hero-actions">
+              <a class="hero-action" href="#clientMenu">Pedir agora</a>
+              <div class="hero-note">
+                <strong>Trailer 01</strong>
+                <span>Retirada no balcao</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-product" id="heroProductMedia" aria-hidden="true">
+            <div class="hero-cup">
+              <span class="hero-straw"></span>
+              <span class="hero-cream"></span>
+              <span class="hero-drip"></span>
+              <strong>500ml</strong>
+            </div>
+            <div class="hero-badges">
+              <span>Nutella</span>
+              <span>Ovomaltine</span>
+              <span>Chantilly</span>
+            </div>
+          </div>
+
+          <div class="qr-ticket" aria-label="Identificacao do QR Code">
+            <span>QR</span>
+            <strong>Trailer 01</strong>
+          </div>
+        </div>
+
+        <div class="store-status-banner" id="storeStatusBanner" hidden></div>
+
+        <div class="client-layout">
+          <section class="panel catalog-panel" id="clientMenu" aria-label="Produtos">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Milkshakes</p>
+                <h2>Escolha seu sabor</h2>
+              </div>
+              <span class="count-pill" id="productCount">0 itens</span>
+            </div>
+            <div class="product-grid" id="productGrid"></div>
+          </section>
+
+          <aside class="panel order-panel" aria-label="Montar pedido">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Personalizacao</p>
+                <h2>Monte o pedido</h2>
+              </div>
+            </div>
+
+            <div class="selected-shake-preview" id="selectedShakePreview"></div>
+
+            <form class="builder-form" id="builderForm">
+              <label class="field">
+                <span>Produto</span>
+                <select id="productSelect"></select>
+              </label>
+
+              <fieldset class="field-group">
+                <legend>Tamanho</legend>
+                <div class="segmented-control" id="sizeOptions"></div>
+              </fieldset>
+
+              <fieldset class="field-group">
+                <legend>Adicionais</legend>
+                <div class="addon-list" id="addonList"></div>
+              </fieldset>
+
+              <label class="field">
+                <span>Observacao</span>
+                <textarea id="itemNote" rows="3" placeholder="Ex: sem chantilly"></textarea>
+              </label>
+
+              <div class="quantity-row">
+                <span>Quantidade</span>
+                <div class="stepper">
+                  <button type="button" id="decreaseQty" aria-label="Diminuir quantidade">-</button>
+                  <input id="itemQty" type="number" min="1" max="20" value="1">
+                  <button type="button" id="increaseQty" aria-label="Aumentar quantidade">+</button>
+                </div>
+              </div>
+
+              <div class="price-preview">
+                <span>Total do item</span>
+                <strong id="itemTotal">R$ 0,00</strong>
+              </div>
+
+              <button class="primary-action" type="submit" id="addToCart">Adicionar ao carrinho</button>
+            </form>
+
+            <section class="cart-block" aria-label="Carrinho">
+              <div class="cart-head">
+                <h3>Carrinho</h3>
+                <button class="text-button" type="button" id="clearCart">Limpar</button>
+              </div>
+              <div class="cart-list" id="cartList"></div>
+              <div class="empty-state" id="emptyCart">Nenhum item no carrinho.</div>
+
+              <label class="field">
+                <span>Forma de pagamento</span>
+                <select id="paymentMethod">
+                  <option value="Caixa">Pagar no caixa</option>
+                  <option value="PIX">PIX na retirada</option>
+                  <option value="Cartao">Cartao no balcao</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Entrega</span>
+                <select id="fulfillmentType">
+                  <option value="Retirada">Retirada no balcao</option>
+                  <option value="Entrega">Entrega</option>
+                </select>
+              </label>
+
+              <div class="delivery-fields" id="deliveryFields" hidden>
+                <label class="field">
+                  <span>Nome</span>
+                  <input id="customerName" placeholder="Nome do cliente" required>
+                </label>
+                <label class="field">
+                  <span>Telefone</span>
+                  <input id="customerPhone" inputmode="tel" placeholder="(00) 00000-0000" required>
+                </label>
+                <label class="field">
+                  <span>Endereco</span>
+                  <input id="deliveryAddress" placeholder="Rua, avenida..." required>
+                </label>
+                <label class="field">
+                  <span>Numero</span>
+                  <input id="deliveryNumber" placeholder="123" required>
+                </label>
+                <label class="field">
+                  <span>Ponto de referencia</span>
+                  <input id="deliveryReference" placeholder="Proximo a..." required>
+                </label>
+              </div>
+
+              <div class="cart-total">
+                <span>Valor total</span>
+                <strong id="cartTotal">R$ 0,00</strong>
+              </div>
+
+              <button class="primary-action" type="button" id="finishOrder">Finalizar pedido</button>
+            </section>
+          </aside>
+        </div>
+
+        <section class="panel tracking-panel" aria-label="Acompanhamento do pedido">
+          <div class="panel-head">
+            <div>
+              <p class="kicker">Acompanhamento</p>
+              <h2>Status do pedido</h2>
+            </div>
+            <div class="track-search">
+              <input id="trackNumber" inputmode="numeric" placeholder="Numero do pedido">
+              <button class="secondary-action" type="button" id="trackOrder">Consultar</button>
+            </div>
+          </div>
+          <div class="tracking-result" id="trackingResult"></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-kitchen" aria-labelledby="kitchenTitle">
+        <div class="view-head">
+          <div>
+            <p class="kicker">Preparo</p>
+            <h1 id="kitchenTitle">Pedidos abertos</h1>
+          </div>
+          <div class="status-summary" id="kitchenSummary"></div>
+        </div>
+
+        <div class="kitchen-board" id="kitchenBoard"></div>
+      </section>
+
+      <section class="view" id="view-admin" aria-labelledby="adminTitle">
+        <div class="view-head">
+          <div>
+            <p class="kicker">Administracao</p>
+            <h1 id="adminTitle">Painel do administrador</h1>
+          </div>
+          <button class="secondary-action" type="button" id="resetDemo">Restaurar dados demo</button>
+        </div>
+
+        <section class="metric-grid" id="adminMetrics"></section>
+
+        <div class="admin-tabs" role="tablist" aria-label="Areas administrativas">
+          <button class="admin-tab active" type="button" data-admin-tab="orders">Pedidos</button>
+          <button class="admin-tab" type="button" data-admin-tab="products">Produtos</button>
+          <button class="admin-tab" type="button" data-admin-tab="ingredients">Ingredientes</button>
+          <button class="admin-tab" type="button" data-admin-tab="recipe">Ficha tecnica</button>
+          <button class="admin-tab" type="button" data-admin-tab="stock">Estoque</button>
+          <button class="admin-tab" type="button" data-admin-tab="cmv">CMV</button>
+        </div>
+
+        <section class="admin-panel active" id="admin-orders">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Tempo real</p>
+                <h2>Pedidos</h2>
+              </div>
+              <select id="orderStatusFilter" aria-label="Filtrar status dos pedidos">
+                <option value="all">Todos os status</option>
+                <option value="Recebido">Recebido</option>
+                <option value="Em preparo">Em preparo</option>
+                <option value="Pronto">Pronto</option>
+                <option value="Entregue">Entregue</option>
+                <option value="Cancelado">Cancelado</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Pedido</th>
+                    <th>Itens</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Acao</th>
+                  </tr>
+                </thead>
+                <tbody id="adminOrdersTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="admin-products">
+          <div class="split-grid">
+            <form class="panel form-panel" id="productForm">
+              <div class="panel-head">
+                <div>
+                  <p class="kicker">Cadastro</p>
+                  <h2>Novo produto</h2>
+                </div>
+              </div>
+              <label class="field">
+                <span>Nome</span>
+                <input id="newProductName" required placeholder="Milkshake de Banana">
+              </label>
+              <label class="field">
+                <span>Categoria</span>
+                <input id="newProductCategory" required placeholder="Classicos">
+              </label>
+              <div class="three-cols">
+                <label class="field">
+                  <span>300ml</span>
+                  <input id="newPrice300" type="number" min="0" step="0.01" required>
+                </label>
+                <label class="field">
+                  <span>500ml</span>
+                  <input id="newPrice500" type="number" min="0" step="0.01" required>
+                </label>
+                <label class="field">
+                  <span>700ml</span>
+                  <input id="newPrice700" type="number" min="0" step="0.01" required>
+                </label>
+              </div>
+              <button class="primary-action" type="submit">Cadastrar produto</button>
+            </form>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="kicker">Precos</p>
+                  <h2>Produtos cadastrados</h2>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Produto</th>
+                      <th>300ml</th>
+                      <th>500ml</th>
+                      <th>700ml</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="productsTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="admin-ingredients">
+          <div class="split-grid">
+            <form class="panel form-panel" id="ingredientForm">
+              <div class="panel-head">
+                <div>
+                  <p class="kicker">Cadastro</p>
+                  <h2 id="ingredientFormTitle">Novo ingrediente</h2>
+                </div>
+              </div>
+              <label class="field">
+                <span>Nome</span>
+                <input id="newIngredientName" required placeholder="Calda de banana">
+              </label>
+              <div class="three-cols">
+                <label class="field">
+                  <span>Unidade</span>
+                  <select id="newIngredientUnit">
+                    <option value="g">g</option>
+                    <option value="ml">ml</option>
+                    <option value="un">un</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Estoque</span>
+                  <input id="newIngredientStock" type="number" min="0" step="0.01" required>
+                </label>
+                <label class="field">
+                  <span>Custo unit.</span>
+                  <input id="newIngredientCost" type="number" min="0" step="0.0001" required>
+                </label>
+              </div>
+              <label class="field">
+                <span>Estoque minimo</span>
+                <input id="newIngredientMin" type="number" min="0" step="0.01" required>
+              </label>
+              <div class="form-actions">
+                <button class="primary-action" type="submit" id="ingredientSubmit">Cadastrar ingrediente</button>
+                <button class="secondary-action" type="button" id="cancelIngredientEdit" hidden>Cancelar</button>
+              </div>
+            </form>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="kicker">Insumos</p>
+                  <h2>Ingredientes cadastrados</h2>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Ingrediente</th>
+                      <th>Unidade</th>
+                      <th>Estoque</th>
+                      <th>Minimo</th>
+                      <th>Custo unit.</th>
+                      <th>Acoes</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ingredientsTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="admin-recipe">
+          <div class="panel">
+            <div class="panel-head recipe-controls">
+              <div>
+                <p class="kicker">Ficha tecnica</p>
+                <h2>Composicao e custo</h2>
+              </div>
+              <div class="inline-controls">
+                <select id="recipeProductSelect" aria-label="Produto da ficha tecnica"></select>
+                <select id="recipeSizeSelect" aria-label="Tamanho da ficha tecnica">
+                  <option value="300">300ml</option>
+                  <option value="500" selected>500ml</option>
+                  <option value="700">700ml</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="recipe-summary" id="recipeSummary"></div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th>Quantidade</th>
+                    <th>Custo</th>
+                    <th>Acao</th>
+                  </tr>
+                </thead>
+                <tbody id="recipeTable"></tbody>
+              </table>
+            </div>
+
+            <form class="inline-form" id="recipeItemForm">
+              <select id="recipeIngredientSelect" aria-label="Ingrediente para ficha tecnica"></select>
+              <input id="recipeIngredientQty" type="number" min="0.01" step="0.01" placeholder="Quantidade">
+              <button class="secondary-action" type="submit">Adicionar item</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="admin-stock">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Controle</p>
+                <h2>Estoque</h2>
+              </div>
+              <span class="count-pill" id="lowStockCount">0 alertas</span>
+            </div>
+            <div class="stock-grid" id="stockGrid"></div>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="admin-cmv">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Margem</p>
+                <h2>CMV por produto</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Produto</th>
+                    <th>Tamanho</th>
+                    <th>Custo</th>
+                    <th>Venda</th>
+                    <th>Lucro bruto</th>
+                    <th>CMV</th>
+                  </tr>
+                </thead>
+                <tbody id="cmvTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="view-reports" aria-labelledby="reportsTitle">
+        <div class="view-head">
+          <div>
+            <p class="kicker">Vendas</p>
+            <h1 id="reportsTitle">Relatorios</h1>
+          </div>
+        </div>
+
+        <section class="metric-grid" id="reportMetrics"></section>
+
+        <div class="reports-grid">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Produtos</p>
+                <h2>Mais vendidos</h2>
+              </div>
+            </div>
+            <div class="sales-bars" id="salesBars"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Historico</p>
+                <h2>Vendas recentes</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Pedido</th>
+                    <th>Status</th>
+                    <th>Total</th>
+                    <th>Lucro</th>
+                  </tr>
+                </thead>
+                <tbody id="salesTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-config" aria-labelledby="configTitle">
+        <div class="view-head">
+          <div>
+            <p class="kicker">Layout</p>
+            <h1 id="configTitle">Configuracao do layout</h1>
+          </div>
+          <div class="config-head-actions">
+            <span class="status-pill" id="storeStatusPill">Aberto</span>
+            <button class="save-config-action" type="button" id="saveConfig">Salvar alteracoes</button>
+          </div>
+        </div>
+
+        <div class="config-grid">
+          <section class="panel config-panel">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Funcionamento</p>
+                <h2>Status da loja</h2>
+              </div>
+            </div>
+            <div class="config-body">
+              <label class="store-toggle">
+                <input id="storeOpenToggle" type="checkbox">
+                <span>
+                  <strong id="storeOpenLabel">Aberto para pedidos</strong>
+                  <small id="storeOpenHelper">Clientes podem montar e finalizar pedidos.</small>
+                </span>
+              </label>
+              <label class="field">
+                <span>Mensagem quando fechado</span>
+                <textarea id="closedMessage" rows="3"></textarea>
+              </label>
+            </div>
+          </section>
+
+          <form class="panel config-panel" id="paletteForm">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Paleta</p>
+                <h2>Cores da pagina</h2>
+              </div>
+              <button class="secondary-action" type="button" id="resetPalette">Restaurar</button>
+            </div>
+            <div class="config-body palette-grid">
+              <label class="color-field">
+                <span>Principal</span>
+                <input id="palettePrimary" type="color">
+              </label>
+              <label class="color-field">
+                <span>Escura</span>
+                <input id="paletteDark" type="color">
+              </label>
+              <label class="color-field">
+                <span>Secundaria</span>
+                <input id="paletteAccent" type="color">
+              </label>
+              <label class="color-field">
+                <span>Fundo</span>
+                <input id="paletteBg" type="color">
+              </label>
+            </div>
+          </form>
+
+          <section class="panel config-panel">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Cadastros</p>
+                <h2>Produtos e ingredientes</h2>
+              </div>
+            </div>
+            <div class="config-body quick-actions">
+              <button class="secondary-action" type="button" id="newProductShortcut">Criar novo produto</button>
+              <button class="secondary-action" type="button" id="newIngredientShortcut">Adicionar ingrediente</button>
+            </div>
+          </section>
+
+          <section class="panel config-panel">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Fotos gerais</p>
+                <h2>Marca e destaque</h2>
+              </div>
+            </div>
+            <div class="config-body image-settings-grid">
+              <article class="image-setting-card" id="logoImageCard">
+                <div class="image-preview" id="logoImagePreview">SP</div>
+                <div>
+                  <strong>Logo</strong>
+                  <small>512 x 512 px</small>
+                  <label class="file-action">
+                    <input id="logoImageInput" type="file" accept="image/*">
+                    Escolher foto
+                  </label>
+                  <button class="text-button" type="button" data-remove-layout-image="logo">Remover</button>
+                </div>
+              </article>
+
+              <article class="image-setting-card" id="heroImageCard">
+                <div class="image-preview wide" id="heroImagePreview"></div>
+                <div>
+                  <strong>Destaque principal</strong>
+                  <small>1200 x 760 px</small>
+                  <label class="file-action">
+                    <input id="heroImageInput" type="file" accept="image/*">
+                    Escolher foto
+                  </label>
+                  <button class="text-button" type="button" data-remove-layout-image="hero">Remover</button>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section class="panel config-panel config-products-panel">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Cardapio</p>
+                <h2>Fotos dos produtos</h2>
+                <small>Recomendado: 900 x 560 px para cada produto.</small>
+              </div>
+            </div>
+            <div class="product-image-settings" id="productImageSettings"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
