@@ -21,6 +21,7 @@
         <div class="nav-section client-nav-section" aria-label="Area do cliente">
           <span class="nav-section-label">Cliente</span>
           <button class="nav-button active" type="button" data-view="client">Cardapio</button>
+          <button class="nav-button" type="button" data-view="tracking">Acompanhar</button>
         </div>
         <div class="nav-section admin-nav-section" aria-label="Area administrativa">
           <span class="nav-section-label">Administrativo</span>
@@ -43,6 +44,7 @@
             </p>
             <div class="client-hero-actions">
               <a class="hero-action" href="#clientMenu">Pedir agora</a>
+              <button class="hero-secondary-action" type="button" id="openTracking">Acompanhar pedido</button>
               <div class="hero-note">
                 <strong>Trailer 01</strong>
                 <span>Retirada no balcao</span>
@@ -188,6 +190,16 @@
               <button class="primary-action" type="button" id="finishOrder">Finalizar pedido</button>
             </section>
           </aside>
+        </div>
+
+      </section>
+
+      <section class="view" id="view-tracking" aria-labelledby="trackingTitle">
+        <div class="view-head">
+          <div>
+            <p class="kicker">Acompanhamento</p>
+            <h1 id="trackingTitle">Acompanhar pedido</h1>
+          </div>
         </div>
 
         <section class="panel tracking-panel" aria-label="Acompanhamento do pedido">
@@ -595,6 +607,25 @@
             <div class="config-body quick-actions">
               <button class="secondary-action" type="button" id="newProductShortcut">Criar novo produto</button>
               <button class="secondary-action" type="button" id="newIngredientShortcut">Adicionar ingrediente</button>
+            </div>
+          </section>
+
+          <section class="panel config-panel">
+            <div class="panel-head">
+              <div>
+                <p class="kicker">Links</p>
+                <h2>Acessos separados</h2>
+              </div>
+            </div>
+            <div class="config-body access-links">
+              <label class="field">
+                <span>Link do cliente</span>
+                <input id="clientPublicLink" readonly>
+              </label>
+              <label class="field">
+                <span>Link interno</span>
+                <input id="adminAccessLink" readonly>
+              </label>
             </div>
           </section>
 

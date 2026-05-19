@@ -42,12 +42,28 @@ function createDefaultLayout() {
   };
 }
 
+const VIEW_ROUTES = {
+  client: "cliente",
+  tracking: "acompanhar",
+  kitchen: "cozinha",
+  admin: "admin",
+  reports: "relatorios",
+  config: "configuracao"
+};
+const ROUTE_TO_VIEW = Object.keys(VIEW_ROUTES).reduce((routes, viewName) => {
+  routes[VIEW_ROUTES[viewName]] = viewName;
+  return routes;
+}, {});
+const PUBLIC_CLIENT_VIEWS = new Set(["client", "tracking"]);
+const INTERNAL_PANEL_VIEWS = new Set(["kitchen", "admin", "config"]);
+
 const dom = {
   brandMark: document.getElementById("brandMark"),
   navButtons: document.querySelectorAll(".nav-button"),
   views: document.querySelectorAll(".view"),
   heroProductMedia: document.getElementById("heroProductMedia"),
   heroAction: document.querySelector(".hero-action"),
+  openTracking: document.getElementById("openTracking"),
   storeStatusBanner: document.getElementById("storeStatusBanner"),
   productGrid: document.getElementById("productGrid"),
   productCount: document.getElementById("productCount"),
@@ -118,6 +134,8 @@ const dom = {
   paletteAccent: document.getElementById("paletteAccent"),
   paletteBg: document.getElementById("paletteBg"),
   resetPalette: document.getElementById("resetPalette"),
+  clientPublicLink: document.getElementById("clientPublicLink"),
+  adminAccessLink: document.getElementById("adminAccessLink"),
   newProductShortcut: document.getElementById("newProductShortcut"),
   newIngredientShortcut: document.getElementById("newIngredientShortcut"),
   logoImageInput: document.getElementById("logoImageInput"),
@@ -129,7 +147,7 @@ const dom = {
 };
 
 let state = loadState();
-let activeView = "client";
+let activeView = getInitialView();
 let activeAdminTab = "orders";
 let selectedProductId = getActiveProducts()[0]?.id || "";
 let selectedSize = "500";
@@ -170,18 +188,38 @@ const productLooks = {
   }
 };
 
-function productLook(product) {
-  if (productLooks[product?.id]) {
-    return productLooks[product.id];
-  }
+function mixHexColors(color, target = "#ffffff", weight = 0.88) {
+  const source = validHexColor(color, DEFAULT_PALETTE.primary).slice(1);
+  const destination = validHexColor(target, "#ffffff").slice(1);
+  const channels = [0, 2, 4].map((index) => {
+    const from = parseInt(source.slice(index, index + 2), 16);
+    const to = parseInt(destination.slice(index, index + 2), 16);
+    return Math.round(from * (1 - weight) + to * weight).toString(16).padStart(2, "0");
+  });
 
+  return `#${channels.join("")}`;
+}
+
+function productLook(product) {
   const themes = [
     { color: "#2f8f72", colorDark: "#17634d", colorSoft: "#e7f7ef", accent: "#9de0c1", tag: "Novo" },
     { color: "#3267a8", colorDark: "#1c416f", colorSoft: "#e8f1ff", accent: "#9abdea", tag: "Especial" },
     { color: "#b8325a", colorDark: "#7f1e3a", colorSoft: "#ffe8ef", accent: "#f2a7be", tag: "Favorito" }
   ];
   const index = Math.abs((product?.name || "").length + (product?.category || "").length) % themes.length;
-  return themes[index];
+  const base = productLooks[product?.id] || themes[index];
+  const palette = getLayout().palette;
+  const primary = validHexColor(palette.primary, DEFAULT_PALETTE.primary);
+  const dark = validHexColor(palette.dark, DEFAULT_PALETTE.dark);
+  const accent = validHexColor(palette.accent, DEFAULT_PALETTE.accent);
+
+  return {
+    ...base,
+    color: primary,
+    colorDark: dark,
+    colorSoft: mixHexColors(primary),
+    accent
+  };
 }
 
 function createDefaultState() {
@@ -661,15 +699,93 @@ function showToast(message) {
   }, 2600);
 }
 
-function switchView(viewName) {
-  activeView = viewName;
+function viewFromHash() {
+  const route = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+  return ROUTE_TO_VIEW[route] || "";
+}
+
+function isPublicClientMode() {
+  return portalMode() === "client";
+}
+
+function isInternalPanelMode() {
+  return portalMode() === "internal";
+}
+
+function portalMode() {
+  const params = new URLSearchParams(window.location.search);
+  const pathname = window.location.pathname.replace(/\/$/, "").toLowerCase();
+
+  if (params.has("cliente") || params.get("public") === "client" || pathname.endsWith("/cliente") || pathname.endsWith("/cliente.html")) {
+    return "client";
+  }
+
+  if (params.has("painel") || params.get("portal") === "painel" || pathname.endsWith("/painel") || pathname.endsWith("/painel.html")) {
+    return "internal";
+  }
+
+  return "";
+}
+
+function normalizeView(viewName) {
+  const nextView = VIEW_ROUTES[viewName] ? viewName : "client";
+  if (isPublicClientMode() && !PUBLIC_CLIENT_VIEWS.has(nextView)) {
+    return "client";
+  }
+
+  if (isInternalPanelMode() && !INTERNAL_PANEL_VIEWS.has(nextView)) {
+    return "kitchen";
+  }
+
+  return nextView;
+}
+
+function getInitialView() {
+  return normalizeView(viewFromHash() || (isInternalPanelMode() ? "kitchen" : "client"));
+}
+
+function pageBaseUrl() {
+  return window.location.href.split(/[?#]/)[0];
+}
+
+function pageDirectoryUrl() {
+  const base = pageBaseUrl();
+  return base.slice(0, base.lastIndexOf("/") + 1);
+}
+
+function portalUrl(portalName) {
+  const suffix = window.location.protocol === "file:" ? `${portalName}.html` : portalName;
+  return `${pageDirectoryUrl()}${suffix}`;
+}
+
+function updateRoute(viewName) {
+  const route = VIEW_ROUTES[viewName];
+  if (!route) {
+    return;
+  }
+
+  const baseWithQuery = window.location.href.split("#")[0];
+  window.history.replaceState(null, "", `${baseWithQuery}#${route}`);
+}
+
+function applyPortalMode() {
+  document.body.classList.toggle("public-client-mode", isPublicClientMode());
+  document.body.classList.toggle("internal-panel-mode", isInternalPanelMode());
+}
+
+function switchView(viewName, updateUrl = true) {
+  activeView = normalizeView(viewName);
   dom.navButtons.forEach((button) => {
-    button.classList.toggle("active", button.dataset.view === viewName);
+    button.classList.toggle("active", button.dataset.view === activeView);
   });
 
   dom.views.forEach((view) => {
-    view.classList.toggle("active", view.id === `view-${viewName}`);
+    view.classList.toggle("active", view.id === `view-${activeView}`);
   });
+
+  if (updateUrl) {
+    updateRoute(activeView);
+  }
 }
 
 function switchAdminTab(tabName) {
@@ -758,6 +874,12 @@ function renderConfigControls() {
 
   renderImagePreviews();
   renderProductImageSettings();
+  renderAccessLinks();
+}
+
+function renderAccessLinks() {
+  dom.clientPublicLink.value = portalUrl("cliente");
+  dom.adminAccessLink.value = portalUrl("painel");
 }
 
 function renderDeliveryFields() {
@@ -794,6 +916,7 @@ function renderProductImageSettings() {
 }
 
 function renderLayoutSettings() {
+  applyPortalMode();
   applyPalette();
   renderBrandImage();
   renderHeroProductMedia();
@@ -969,10 +1092,6 @@ function renderTracking() {
   }
 
   const totals = orderTotals(order);
-  const customerLabel = order.delivery?.type === "Entrega"
-    ? `${order.delivery.name || "Cliente"}${order.delivery.phone ? ` | ${order.delivery.phone}` : ""}`
-    : "Retirada no balcao";
-
   dom.trackingResult.innerHTML = `
     <article class="tracking-card">
       <div>
@@ -983,25 +1102,11 @@ function renderTracking() {
       </div>
       <div class="tracking-actions">
         ${getStatusPill(order.status)}
-        <button class="small-action" type="button" data-print-order="${order.id}" data-print-type="customer">Cliente</button>
-        <button class="small-action" type="button" data-print-order="${order.id}" data-print-type="kitchen">Cozinha</button>
       </div>
     </article>
-    <section class="print-confirmation">
-      <div class="print-confirmation-copy">
-        <p class="kicker">Comanda de impressao</p>
-        <h3>Pedido recebido</h3>
-        <small>Imprima a via do cliente com valores ou a via da cozinha focada no preparo.</small>
-      </div>
-      <div class="ticket-preview" aria-label="Previa da comanda">
-        <strong>#${String(order.number).padStart(3, "0")}</strong>
-        <span>${customerLabel}</span>
-        <span>${order.items.length} item(ns) | ${money(totals.total)}</span>
-      </div>
-      <div class="print-confirmation-actions">
-        <button class="print-action customer" type="button" data-print-order="${order.id}" data-print-type="customer">Imprimir via cliente</button>
-        <button class="print-action kitchen" type="button" data-print-order="${order.id}" data-print-type="kitchen">Imprimir via cozinha</button>
-      </div>
+    <section class="tracking-note">
+      <strong>Pedido enviado para a cozinha.</strong>
+      <small>Guarde o numero do pedido para acompanhar o preparo.</small>
     </section>
   `;
 }
@@ -1115,7 +1220,6 @@ function renderAdminOrders() {
         </td>
         <td>
           ${NEXT_STATUS[order.status] ? `<button class="small-action" type="button" data-order-status="${order.id}" data-next-status="${NEXT_STATUS[order.status]}">${NEXT_STATUS[order.status]}</button>` : getStatusPill(order.status)}
-          <button class="small-action" type="button" data-print-order="${order.id}" data-print-type="customer">Cliente</button>
           <button class="small-action" type="button" data-print-order="${order.id}" data-print-type="kitchen">Cozinha</button>
         </td>
       </tr>
@@ -1458,8 +1562,12 @@ function finishOrder() {
   cart = [];
   clearDeliveryForm();
   saveState();
+  dom.trackNumber.value = order.number;
   renderAll();
-  dom.trackingResult.scrollIntoView({ behavior: "smooth", block: "start" });
+  switchView("tracking");
+  requestAnimationFrame(() => {
+    dom.trackingResult.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   showToast(`Pedido #${String(order.number).padStart(3, "0")} recebido.`);
 }
 
@@ -1883,6 +1991,8 @@ function updatePalette() {
   };
   saveState();
   applyPalette();
+  renderProductCatalog();
+  renderBuilder();
 }
 
 function resetPalette() {
@@ -1937,6 +2047,8 @@ function bindEvents() {
   dom.navButtons.forEach((button) => {
     button.addEventListener("click", () => switchView(button.dataset.view));
   });
+
+  dom.openTracking.addEventListener("click", () => switchView("tracking"));
 
   dom.adminTabs.forEach((button) => {
     button.addEventListener("click", () => switchAdminTab(button.dataset.adminTab));
@@ -2236,6 +2348,13 @@ function bindEvents() {
     if (event.key === STORAGE_KEY) {
       state = loadState();
       renderAll();
+    }
+  });
+
+  window.addEventListener("hashchange", () => {
+    const routeView = viewFromHash();
+    if (routeView) {
+      switchView(routeView, false);
     }
   });
 }
