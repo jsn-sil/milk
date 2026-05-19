@@ -716,7 +716,7 @@ function portalMode() {
   const params = new URLSearchParams(window.location.search);
   const pathname = window.location.pathname.replace(/\/$/, "").toLowerCase();
 
-  if (params.has("cliente") || params.get("public") === "client" || pathname.endsWith("/cliente") || pathname.endsWith("/cliente.html")) {
+  if (params.has("cliente") || params.get("portal") === "cliente" || params.get("public") === "client" || pathname.endsWith("/cliente") || pathname.endsWith("/cliente.html")) {
     return "client";
   }
 
